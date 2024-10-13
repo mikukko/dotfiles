@@ -1,0 +1,6 @@
+[user]
+	name = mikukko
+	email = 18628735+mikukko@users.noreply.github.com
+[push]
+	default = current
+	autoSetupRemote = true

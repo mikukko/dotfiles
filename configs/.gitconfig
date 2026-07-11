@@ -1,6 +1,5 @@
-[user]
-	name = mikukko
-	email = 18628735+mikukko@users.noreply.github.com
+[include]
+	path = ~/.gitconfig.local
 [push]
 	default = current
 	autoSetupRemote = true

@@ -24,6 +24,7 @@ set -Eeuo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 CLEANER="$SCRIPT_DIR/remove_localized.sh"
 SOURCE="$SCRIPT_DIR/delocalize-guard.c"
+REFRESH="$SCRIPT_DIR/refresh-finder.m"
 BIN_DIR="$SCRIPT_DIR/bin"
 BIN="$BIN_DIR/delocalize-guard"
 LABEL="com.miku.delocalize-folders"
@@ -63,13 +64,13 @@ build() {
         exit 1
     fi
     mkdir -p "$BIN_DIR"
-    if [[ -f "$BIN" && "$BIN" -nt "$SOURCE" ]]; then
+    if [[ -f "$BIN" && "$BIN" -nt "$SOURCE" && "$BIN" -nt "$REFRESH" ]]; then
         return 0
     fi
     info "编译 delocalize-guard"
-    cc -Wall -Wextra -O2 -o "$BIN" "$SOURCE"
-    # Apple Silicon 上二进制必须签名才能运行；ad-hoc 签名同时给 TCC 一个稳定身份。
-    codesign --force --sign - "$BIN" >/dev/null 2>&1 || true
+    cc -Wall -Wextra -O2 -fobjc-arc -framework AppKit -o "$BIN.new" "$SOURCE" "$REFRESH"
+    codesign --force --sign - "$BIN.new"
+    mv -f "$BIN.new" "$BIN"
 }
 
 write_plist() {
@@ -97,6 +98,7 @@ write_plist() {
     <array>
         <string>$BIN</string>
         <string>--quiet</string>
+        <string>--refresh-finder</string>
 $args_xml    </array>
     <key>WatchPaths</key>
     <array>
@@ -126,7 +128,7 @@ install_guard() {
     launchctl kickstart "$DOMAIN/$LABEL" 2>/dev/null || true
 
     ok "已安装 $LABEL"
-    echo "   watcher: $BIN --quiet"
+    echo "   watcher: $BIN --quiet --refresh-finder"
     echo "   plist:   $PLIST"
     echo "   log:     $LOG_DIR/remove-localized.log"
 
@@ -144,6 +146,7 @@ check_coverage() {
         [[ -n "$marker" ]] && markers+=("$marker")
     done < <(all_paths)
 
+    warn "自检会写入测试标记，成功清理后将自动重启 Finder"
     local planted=()
     for marker in "${markers[@]}"; do
         dir="$(dirname "$marker")"

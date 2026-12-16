@@ -25,6 +25,7 @@ dotfiles/
     ├── clean_icon_cache.sh
     ├── remove_localized.sh    # 手工清理 .localized
     ├── delocalize-guard.c     # 常驻守护的源码（编译成 bin/）
+    ├── refresh-finder.m       # 清理后刷新 Finder
     ├── localized_guard.sh     # 编译 + 安装守护
     └── bin/                   # 编译产物，已 gitignore
 ```
@@ -130,8 +131,18 @@ LaunchAgent `com.miku.delocalize-folders` 用 `WatchPaths` 直接盯住下面这
 ad-hoc 签名的二进制就正常。万一某个目录将来不再被自动清理，自检会把它列出来，按提示给
 它一次性授权「系统设置 → 隐私与安全性 → 完全磁盘访问」即可。
 
-另外：删掉标记后 Finder 立即生效，不需要 `killall Finder`（脚本里的 `--restart-finder`
-只是保留旧行为）。
+### Finder 侧边栏刷新
+
+系统更新后，Finder 可能先于守护启动。此时窗口标题已切回英文，个人收藏仍可能沿用中文。
+安装脚本生成的 LaunchAgent 调用
+`scripts/bin/delocalize-guard --quiet --refresh-finder`。同一轮成功删除至少一个标记后，
+守护向当前会话的 Finder 发送一次 SIGTERM，由系统重新启动 Finder，并在
+`~/Library/Logs/remove-localized.log` 记录结果。空检查、全部失败或 Finder 尚未启动时跳过。
+10 秒内未确认新进程只记日志，不追加信号。
+
+窗口会短暂消失，可能中断正在进行的文件操作。安装和 `--check` 会创建测试标记，
+也可能触发刷新，请避开文件传输。日常查看用 `./scripts/localized_guard.sh --status`。
+手工清理脚本默认不刷新，需要时加 `--restart-finder`。
 
 ## 可选依赖
 

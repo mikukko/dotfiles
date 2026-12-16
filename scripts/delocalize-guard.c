@@ -23,6 +23,8 @@
 
 #define LOG_MAX_BYTES (1024 * 1024)
 
+extern const char *refresh_finder(void);
+
 static int quiet = 0;
 
 static void now_string(char *buf, size_t size) {
@@ -76,15 +78,20 @@ static void append_log(const char *line) {
 }
 
 int main(int argc, char **argv) {
+    int refresh = 0;
     int removed = 0, failed = 0, missing = 0;
 
     for (int i = 1; i < argc; i++) {
+        if (strcmp(argv[i], "--refresh-finder") == 0) {
+            refresh = 1;
+            continue;
+        }
         if (strcmp(argv[i], "--quiet") == 0) {
             quiet = 1;
             continue;
         }
         if (strcmp(argv[i], "--help") == 0) {
-            fprintf(stderr, "usage: %s [--quiet] <path>.localized ...\n", argv[0]);
+            fprintf(stderr, "usage: %s [--quiet] [--refresh-finder] <path>.localized ...\n", argv[0]);
             return 0;
         }
 
@@ -118,16 +125,25 @@ int main(int argc, char **argv) {
                 printf("removed %s\n", path);
             }
         } else {
+            int err = errno;
             failed++;
             snprintf(line, sizeof line,
-                     "%s FAILED to remove %s: %s%s\n", stamp, path, strerror(errno),
-                     errno == EPERM || errno == EACCES
+                     "%s FAILED to remove %s: %s%s\n", stamp, path, strerror(err),
+                     err == EPERM || err == EACCES
                          ? " (缺少完全磁盘访问授权？见 README)" : "");
             append_log(line);
-            fprintf(stderr, "%s: %s\n", path, strerror(errno));
+            fprintf(stderr, "%s: %s\n", path, strerror(err));
         }
     }
 
+    if (removed && refresh) {
+        const char *result = refresh_finder();
+        char stamp[32], line[256];
+        now_string(stamp, sizeof stamp);
+        snprintf(line, sizeof line, "%s %s (removed=%d)\n", stamp, result, removed);
+        append_log(line);
+        if (!quiet) fputs(line, stdout);
+    }
     if (!quiet) {
         printf("removed=%d failed=%d absent=%d\n", removed, failed, missing);
     }

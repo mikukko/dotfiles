@@ -12,7 +12,7 @@
 # 安装时间完全一致）。所以本脚本要配合常驻的 LaunchAgent 使用，见
 # localized_guard.sh：标记一出现就立刻被删掉。
 #
-# 注意：删掉标记后 Finder 会立即生效，不需要重启 Finder（-r 只是保留旧行为）。
+# 注意：侧边栏可能沿用旧名称，手动清理时可用 -r 重启 Finder。
 #
 # 用法：
 #   ./remove_localized.sh            # 清理一次
@@ -33,7 +33,7 @@ usage() {
 Usage: remove_localized.sh [options]
 
   -q, --quiet           只在有删除或出错时输出
-  -r, --restart-finder  清理后重启 Finder（通常不需要，Finder 会立即生效）
+  -r, --restart-finder  成功清理后重启 Finder，刷新侧边栏
   -p, --paths           只打印会被清理/监控的 .localized 路径
   -s, --system          额外清理需要 root 的目录（/Applications/Utilities、/Library、/Users），
                         需要 sudo 运行；/System 受 SIP 保护，删不掉

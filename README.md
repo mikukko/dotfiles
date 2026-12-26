@@ -1,5 +1,7 @@
 # dotfiles
 
+[![License: MITNC-1.1](https://img.shields.io/badge/License-MITNC--1.1-red.svg)](https://github.com/the-shop/mitnc/blob/v1.1/LICENSE)
+
 macOS 下的 Zsh、Fish、Git、Vim 和 Conda 配置。
 
 ## 结构
@@ -89,21 +91,21 @@ Git 提交使用 GitHub noreply 邮箱，可以保留 GitHub 账号关联，同�
 
 ```bash
 xcode-select --install                                   # 没有编译工具时先装
-git clone git@github.com:mikukko/dotfiles.git ~/Codebase/Dev/dotfiles
-cd ~/Codebase/Dev/dotfiles
+git clone git@github.com:mikukko/dotfiles.git
+cd dotfiles
 ./install.sh                                             # 就这一条
 ```
 
 `install.sh` 会顺带把守护装好：链接配置 → 编译 `scripts/bin/delocalize-guard` → 安装
-LaunchAgent `com.miku.delocalize-folders` 并立即清一次现有的 `.localized` → 跑自检。
+LaunchAgent 并立即清一次现有的 `.localized` → 跑自检。
 
-克隆路径建议保持 `~/Codebase/Dev/dotfiles`：plist 里记的是绝对路径，换了位置重新跑一次
+plist 记录了仓库的绝对路径。移动仓库后，重新运行
 `./scripts/localized_guard.sh` 即可。机器上还没有 `cc` 时 `install.sh` 会跳过守护
 并提示，装好 Xcode Command Line Tools 后再单独执行那个脚本。
 
 ### 守护做了什么
 
-LaunchAgent `com.miku.delocalize-folders` 用 `WatchPaths` 直接盯住下面这 10 个
+LaunchAgent 用 `WatchPaths` 直接盯住下面这 10 个
 `.localized` 路径 —— 只有该路径真的出现时才触发，平时零开销，出现即删除；另有
 `RunAtLoad`（登录时）和每 5 分钟兜底。清理记录写在 `~/Library/Logs/remove-localized.log`，
 带标记文件的创建时间，方便回溯是哪次系统更新写回来的。
